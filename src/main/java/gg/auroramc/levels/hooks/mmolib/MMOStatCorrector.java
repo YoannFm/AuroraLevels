@@ -13,6 +13,7 @@ import io.lumine.mythic.lib.player.modifier.ModifierSource;
 import io.lumine.mythic.lib.player.modifier.ModifierType;
 import org.bukkit.entity.Player;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -52,6 +53,14 @@ public class MMOStatCorrector implements RewardCorrector {
         }
 
         player.getScheduler().runDelayed(plugin, (task) -> {
+            // Given by the profile they played before
+            for (var instance : List.copyOf(stats.getInstances())) {
+                for (var modifier : List.copyOf(instance.getModifiers())) {
+                    if (modifier.getKey().startsWith(MMOLibHook.KEY) && !statMap.containsKey(instance.getStat())) {
+                        modifier.unregister(playerData);
+                    }
+                }
+            }
             for (var entry : statMap.entrySet()) {
                 var statType = entry.getKey();
                 var s = entry.getValue();

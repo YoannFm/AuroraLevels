@@ -26,6 +26,7 @@ public class LevelConfig {
     private Map<String, String> iconGenerator;
     private Integer leaderboardCacheSize = 10;
     private Integer maxLevel = -1;
+    private Boolean levelPerProfile = true;
 
     @Getter
     public static final class CommandAliasConfig {
@@ -112,6 +113,12 @@ public class LevelConfig {
                     yaml.set("xp-formula", "(" + ogFormula.replaceAll("level", "(level)") + ") - (" + ogFormula.replaceAll("level", "(level - 1)") + ")");
 
                     yaml.set("config-version", 6);
+                },
+                (yaml) -> {
+                    yaml.set("level-per-profile", true);
+                    yaml.setComments("level-per-profile", List.of(
+                            "Only with NovaProfil. true: every profile has its own level. false: one level for all profiles of a player"));
+                    yaml.set("config-version", 7);
                 }
         );
     }

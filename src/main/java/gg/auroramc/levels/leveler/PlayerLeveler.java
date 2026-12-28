@@ -45,7 +45,19 @@ public class PlayerLeveler implements Leveler, Listener {
     @Getter
     private final RewardFactory rewardFactory = new RewardFactory();
     @Getter
-    private final RewardAutoCorrector rewardAutoCorrector = new RewardAutoCorrector();
+    private final RewardAutoCorrector rewardAutoCorrector = new RewardAutoCorrector() {
+        // One that fails (an outdated stat plugin) mustn't stop the others, players would keep the rewards of another profile
+        @Override
+        public void registerCorrector(NamespacedId id, RewardCorrector corrector) {
+            super.registerCorrector(id, player -> {
+                try {
+                    corrector.correctRewards(player);
+                } catch (Exception | LinkageError e) {
+                    AuroraLevels.logger().severe("Failed to correct the " + id + " rewards of " + player.getName() + ": " + e);
+                }
+            });
+        }
+    };
 
     private ThreadLocal<NumberExpression> xpFormula;
 
@@ -99,8 +111,20 @@ public class PlayerLeveler implements Leveler, Listener {
         return AuroraAPI.getUser(player.getUniqueId()).getData(LevelData.class);
     }
 
+    /**
+     * Whether the player's level is known, it's 0 until then and mustn't be changed.
+     */
+    public boolean isLoaded(Player player) {
+        return AuroraAPI.getUser(player.getUniqueId()).isLoaded() && LevelProfiles.get().isPlaying(player.getUniqueId());
+    }
+
+    public void updateLeaderboard(Player player) {
+        var user = AuroraAPI.getUser(player.getUniqueId());
+        if (user.isLoaded()) AuroraAPI.getLeaderboards().updateUser(user, "levels");
+    }
+
     public double addXpToPlayer(Player player, double xp) {
-        if (!player.hasPermission("aurora.levels.use")) return 0;
+        if (!isLoaded(player) || !player.hasPermission("aurora.levels.use")) return 0;
 
         var data = getUserData(player);
 
@@ -251,6 +275,7 @@ public class PlayerLeveler implements Leveler, Listener {
 
 
     public void setPlayerLevel(Player player, int level) {
+        if (!isLoaded(player)) return;
         level = Math.min(level, getLevelCap());
         var data = getUserData(player);
         data.setCurrentXP(0);
@@ -273,6 +298,7 @@ public class PlayerLeveler implements Leveler, Listener {
     }
 
     public void setPlayerLevelRaw(Player player, int level) {
+        if (!isLoaded(player)) return;
         level = Math.min(level, getLevelCap());
         var data = getUserData(player);
         data.setCurrentXP(0);
@@ -377,7 +403,15 @@ public class PlayerLeveler implements Leveler, Listener {
     @EventHandler
     public void onUserLoaded(AuroraUserLoadedEvent event) {
         var player = event.getUser().getPlayer();
-        if (player == null) return;
+        if (player != null) correctPlayer(player);
+    }
+
+    /**
+     * Fits the player's xp and level rewards (stats, permissions...) to their level, once their data and their profile
+     * are loaded.
+     */
+    public void correctPlayer(Player player) {
+        if (!isLoaded(player)) return;
         CompletableFuture.runAsync(() -> {
             correctCurrentXP(player);
             rewardAutoCorrector.correctRewards(player);

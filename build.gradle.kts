@@ -74,11 +74,14 @@ dependencies {
     compileOnly("com.sk89q.worldguard:worldguard-bukkit:7.0.7")
     compileOnly("com.willfp:eco:6.73.0")
     compileOnly("com.willfp:EcoSkills:3.59.7")
+    // https://github.com/YoannFm/NovaProfil/releases
+    compileOnly(files("libs/NovaProfil-1.1.0.jar"))
 
     implementation("co.aikar:acf-paper:0.5.1-SNAPSHOT")
     implementation("org.bstats:bstats-bukkit:3.0.2")
 
     testImplementation("io.papermc.paper:paper-api:26.2.build.134-stable")
+    testImplementation("gg.auroramc:Aurora:3.0.0-SNAPSHOT")
     testImplementation("org.junit.jupiter:junit-jupiter:6.1.0")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.1.0")
 

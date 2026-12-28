@@ -2,7 +2,6 @@ package gg.auroramc.levels.command;
 
 import co.aikar.commands.BaseCommand;
 import co.aikar.commands.annotation.*;
-import gg.auroramc.aurora.api.AuroraAPI;
 import gg.auroramc.aurora.api.message.Chat;
 import gg.auroramc.aurora.api.message.Placeholder;
 import gg.auroramc.levels.AuroraLevels;
@@ -27,7 +26,7 @@ public class LevelCommand extends BaseCommand {
         if(!player.hasPermission("aurora.levels.use.mainmenu")) {
             return;
         }
-        if (!AuroraAPI.getUser(player.getUniqueId()).isLoaded()) {
+        if (!plugin.getLeveler().isLoaded(player)) {
             Chat.sendMessage(player, plugin.getConfigManager().getMessageConfig().getDataNotLoadedYetSelf());
             return;
         }
@@ -43,7 +42,7 @@ public class LevelCommand extends BaseCommand {
     @CommandCompletion("@players")
     @CommandPermission("aurora.levels.admin.info")
     public void onInfo(CommandSender sender, @Flags("other") Player player) {
-        if (!AuroraAPI.getUser(player.getUniqueId()).isLoaded()) {
+        if (!plugin.getLeveler().isLoaded(player)) {
             Chat.sendMessage(sender, plugin.getConfigManager().getMessageConfig().getDataNotLoadedYet());
             return;
         }
@@ -60,7 +59,7 @@ public class LevelCommand extends BaseCommand {
     @Description("Opens the milestones menu")
     @CommandPermission("aurora.levels.milestones.use")
     public void onMilestonesMenu(Player player) {
-        if (!AuroraAPI.getUser(player.getUniqueId()).isLoaded()) {
+        if (!plugin.getLeveler().isLoaded(player)) {
             Chat.sendMessage(player, plugin.getConfigManager().getMessageConfig().getDataNotLoadedYetSelf());
             return;
         }
@@ -72,7 +71,7 @@ public class LevelCommand extends BaseCommand {
     @CommandCompletion("@range:1-1000 @players true|false")
     @CommandPermission("aurora.levels.admin.set")
     public void onSetLevel(CommandSender sender, int level, @Flags("other") Player player, @Default("false") boolean silent) {
-        if (!AuroraAPI.getUser(player.getUniqueId()).isLoaded()) {
+        if (!plugin.getLeveler().isLoaded(player)) {
             Chat.sendMessage(sender, plugin.getConfigManager().getMessageConfig().getDataNotLoadedYet());
             return;
         }
@@ -93,7 +92,7 @@ public class LevelCommand extends BaseCommand {
     @CommandCompletion("@range:0-1000 @players true|false")
     @CommandPermission("aurora.levels.admin.setraw")
     public void onSetRaw(CommandSender sender, int level, @Flags("other") Player player, @Default("false") boolean silent) {
-        if (!AuroraAPI.getUser(player.getUniqueId()).isLoaded()) {
+        if (!plugin.getLeveler().isLoaded(player)) {
             Chat.sendMessage(sender, plugin.getConfigManager().getMessageConfig().getDataNotLoadedYet());
             return;
         }
@@ -114,7 +113,7 @@ public class LevelCommand extends BaseCommand {
     @CommandCompletion("@range:1-1000 @players true|false")
     @CommandPermission("aurora.levels.admin.addxp")
     public void onAddXp(CommandSender sender, double xp, @Flags("other") Player player, @Default("false") boolean silent) {
-        if (!AuroraAPI.getUser(player.getUniqueId()).isLoaded()) {
+        if (!plugin.getLeveler().isLoaded(player)) {
             Chat.sendMessage(sender, plugin.getConfigManager().getMessageConfig().getDataNotLoadedYet());
             return;
         }

@@ -7,6 +7,9 @@ xp-formula: "level * 100"
 # If you want to disable the maximum level, set it to -1
 max-level: -1
 
+# Only with NovaProfil. true: every profile has its own level. false: one level for all profiles of a player
+level-per-profile: true
+
 language: en
 
 # This only affects placeholder generation, like %aurora_lb_levels_name_10% and %aurora_lb_levels_fvalue_10%
@@ -120,4 +123,4 @@ icon-generator:
   2: "any character, text here"
   50: "same"
 
-config-version: 6
+config-version: 7

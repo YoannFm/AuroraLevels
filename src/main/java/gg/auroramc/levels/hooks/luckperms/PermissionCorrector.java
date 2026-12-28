@@ -5,12 +5,11 @@ import gg.auroramc.aurora.api.reward.RewardCorrector;
 import gg.auroramc.levels.AuroraLevels;
 import net.luckperms.api.LuckPermsProvider;
 import net.luckperms.api.node.Node;
-import net.luckperms.api.node.NodeEqualityPredicate;
-import net.luckperms.api.util.Tristate;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 
 public class PermissionCorrector implements RewardCorrector {
     private AuroraLevels plugin;
@@ -26,8 +25,10 @@ public class PermissionCorrector implements RewardCorrector {
         var level = data.getLevel();
 
         List<Node> nodesToAdd = new ArrayList<>();
+        // Given by the levels of the player's other profiles, LuckPerms keeps permissions by player
+        List<Node> nodesToRemove = new ArrayList<>();
 
-        for (int i = 1; i < level + 1; i++) {
+        for (int i = 1; i <= Math.max(level, data.getHighestLevel()); i++) {
             var matcher = leveler.getLevelMatcher().getBestMatcher(i);
             if (matcher == null) continue;
             var formulaPlaceholders = leveler.getRewardFormulaPlaceholders(player, i);
@@ -39,12 +40,12 @@ public class PermissionCorrector implements RewardCorrector {
                     }
 
                     var nodes = permissionReward.buildNodes(player, formulaPlaceholders);
-                    nodesToAdd.addAll(nodes);
+                    (i <= level ? nodesToAdd : nodesToRemove).addAll(nodes);
                 }
             }
         }
 
-        if (nodesToAdd.isEmpty()) return;
+        nodesToRemove.removeAll(nodesToAdd);
 
         var user = LuckPermsProvider.get().getUserManager().getUser(player.getUniqueId());
         if(user == null) {
@@ -52,21 +53,37 @@ public class PermissionCorrector implements RewardCorrector {
             return;
         }
 
+        if (data.getGivenPermissions() == null) {
+            // From before they were remembered: what a level gives comes from the level
+            data.setGivenPermissions(Stream.concat(nodesToAdd.stream(), nodesToRemove.stream())
+                    .filter(node -> LevelPermissionReward.isPresent(user, node)).map(LevelPermissionReward::id).toList());
+        }
+        var given = data.getGivenPermissions();
+
         int addedNodes = 0;
 
         for (var node : nodesToAdd) {
-            var hasPermission = user.data().contains(node, NodeEqualityPredicate.EXACT);
-
-            if (hasPermission.equals(Tristate.UNDEFINED)) {
+            if (!LevelPermissionReward.isPresent(user, node)) {
                 AuroraLevels.logger().debug("Permission " + node.getKey() + " is undefined for player " + player.getName());
                 user.data().add(node);
+                data.setPermissionGiven(LevelPermissionReward.id(node), true);
                 addedNodes++;
             }
         }
 
-        if (addedNodes > 0) {
+        int removedNodes = 0;
+
+        for (var node : nodesToRemove) {
+            var id = LevelPermissionReward.id(node);
+            // One that isn't in there was given by hand
+            if (!given.contains(id)) continue;
+            if (user.data().remove(node).wasSuccessful()) removedNodes++;
+            data.setPermissionGiven(id, false);
+        }
+
+        if (addedNodes > 0 || removedNodes > 0) {
             LuckPermsProvider.get().getUserManager().saveUser(user);
-            AuroraLevels.logger().debug("Added " + addedNodes + " permission nodes to player " + player.getName());
+            AuroraLevels.logger().debug("Added " + addedNodes + " and removed " + removedNodes + " permission nodes for player " + player.getName());
         }
     }
 }

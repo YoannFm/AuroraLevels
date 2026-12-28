@@ -12,6 +12,7 @@ import gg.auroramc.levels.hooks.ecoskills.EcoSkillsHook;
 import gg.auroramc.levels.hooks.luckperms.LuckPermsHook;
 import gg.auroramc.levels.hooks.mmolib.MMOLibHook;
 import gg.auroramc.levels.hooks.mythic.MythicHook;
+import gg.auroramc.levels.hooks.novaprofil.NovaProfilHook;
 import gg.auroramc.levels.hooks.worldguard.WorldguardHook;
 import gg.auroramc.levels.leveler.PlayerLeveler;
 import gg.auroramc.levels.placeholder.LevelPlaceholderHandler;
@@ -57,15 +58,20 @@ public class AuroraLevels extends JavaPlugin {
                 .add(LuckPermsHook.class, "LuckPerms")
                 .add(MythicHook.class, "MythicMobs")
                 .add(WorldguardHook.class, "WorldGuard")
-                .add(MMOLibHook.class, "MythicLib");
+                .add(MMOLibHook.class, "MythicLib")
+                .add(NovaProfilHook.class, "NovaProfil");
         hooks.load();
 
         AuroraAPI.getLeaderboards().registerBoard(
                 "levels",
-                (user) -> leveler.getTotalXpForLevel(user.getData(LevelData.class).getLevel()) + user.getData(LevelData.class).getCurrentXP(),
+                (user) -> {
+                    double best = user.getData(LevelData.class).getBest((level, xp) -> leveler.getTotalXpForLevel(level) + xp);
+                    // Someone at level 0 isn't on it, unless it has their old score (deleted profile, reset level): that becomes 0
+                    return best >= 1 || user.getLeaderboardEntries().containsKey("levels") ? best : -1;
+                },
                 (entry) -> AuroraAPI.formatNumber(leveler.getLevelFromTotalXP(entry.getValue())),
                 configManager.getLevelConfig().getLeaderboardCacheSize(),
-                1
+                0
         );
     }
 
