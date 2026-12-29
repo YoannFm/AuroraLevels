@@ -127,6 +127,16 @@ public class LevelData extends UserDataHolder {
     }
 
     /**
+     * The value of one profile.
+     *
+     * @param value of a level and its current xp
+     */
+    public double getValue(UUID profile, ToDoubleBiFunction<Integer, Double> value) {
+        var progress = profiles.get(profile);
+        return progress == null ? 0 : value.applyAsDouble(progress.level.get(), progress.currentXP.get());
+    }
+
+    /**
      * The value of their best profile, deleted ones don't count.
      *
      * @param value of a level and its current xp

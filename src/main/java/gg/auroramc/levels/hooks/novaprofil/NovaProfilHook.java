@@ -52,7 +52,8 @@ public class NovaProfilHook implements Hook<AuroraLevels>, Listener {
             this.api = api;
         }
 
-        private boolean isSeparated() {
+        @Override
+        protected boolean isSeparated() {
             return plugin.getConfigManager().getLevelConfig().getLevelPerProfile();
         }
 

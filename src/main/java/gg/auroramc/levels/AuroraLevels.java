@@ -14,6 +14,7 @@ import gg.auroramc.levels.hooks.mmolib.MMOLibHook;
 import gg.auroramc.levels.hooks.mythic.MythicHook;
 import gg.auroramc.levels.hooks.novaprofil.NovaProfilHook;
 import gg.auroramc.levels.hooks.worldguard.WorldguardHook;
+import gg.auroramc.levels.leveler.LevelProfiles;
 import gg.auroramc.levels.leveler.PlayerLeveler;
 import gg.auroramc.levels.placeholder.LevelPlaceholderHandler;
 import lombok.Getter;
@@ -23,6 +24,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.ArrayList;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.ToDoubleBiFunction;
 
 public class AuroraLevels extends JavaPlugin {
     @Getter
@@ -65,7 +67,11 @@ public class AuroraLevels extends JavaPlugin {
         AuroraAPI.getLeaderboards().registerBoard(
                 "levels",
                 (user) -> {
-                    double best = user.getData(LevelData.class).getBest((level, xp) -> leveler.getTotalXpForLevel(level) + xp);
+                    // An Aurora that knows profiles has an entry for each of them, otherwise the player's is their best one
+                    var profile = LevelProfiles.ofUser(user);
+                    var data = user.getData(LevelData.class);
+                    ToDoubleBiFunction<Integer, Double> total = (level, xp) -> leveler.getTotalXpForLevel(level) + xp;
+                    double best = profile != null ? data.getValue(profile, total) : data.getBest(total);
                     // Someone at level 0 isn't on it, unless it has their old score (deleted profile, reset level): that becomes 0
                     return best >= 1 || user.getLeaderboardEntries().containsKey("levels") ? best : -1;
                 },
